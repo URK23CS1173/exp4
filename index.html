@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Health & Wellness Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#4fd1c5; --glass: rgba(255,255,255,0.04);
+      --success:#10b981; --danger:#ef4444; --card-pad:18px; --radius:14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;color:#e6eef6;background:linear-gradient(180deg,#081025 0%, #071029 100%);}
+    .container{max-width:1100px;margin:36px auto;padding:20px}
+    header{display:flex;gap:16px;align-items:center;margin-bottom:18px}
+    .brand{display:flex;flex-direction:column}
+    h1{font-size:20px;margin:0}
+    p.lead{color:var(--muted);margin:0;font-size:13px}
+
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{grid-column:span 4;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:var(--card-pad);border-radius:var(--radius);box-shadow:0 6px 18px rgba(2,6,23,0.6);}
+    .wide{grid-column:span 8}
+    .full{grid-column:span 12}
+
+    .card h3{margin:0 0 10px 0;font-size:14px}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input[type=text],input[type=number],textarea,select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button{background:var(--accent);border:none;padding:10px 12px;border-radius:10px;color:#052226;font-weight:600;cursor:pointer}
+    small.note{display:block;color:var(--muted);margin-top:8px}
+
+    .stats{display:flex;gap:10px;align-items:center}
+    .stat{flex:1;padding:12px;border-radius:12px;background:var(--glass);text-align:center}
+    .stat strong{display:block;font-size:20px}
+
+    .list{max-height:240px;overflow:auto;padding-right:8px}
+    .entry{padding:8px;border-radius:10px;background:rgba(255,255,255,0.02);margin-bottom:8px}
+    .row{display:flex;gap:10px;align-items:center}
+
+    .muted{color:var(--muted)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+
+    footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+
+    @media (max-width:900px){.card{grid-column:span 12}.wide{grid-column:span 12}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div style="width:48px;height:48px;border-radius:12px;background:linear-gradient(90deg,var(--accent),#60a5fa);display:flex;align-items:center;justify-content:center;font-weight:700;color:#052226">HW</div>
+      <div class="brand"><h1>Health & Wellness Tracker</h1><p class="lead">Simple daily tracker — workouts, water, sleep, weight & notes. Data saved locally in your browser.</p></div>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Quick Actions</h3>
+        <div class="controls">
+          <button id="add-workout-btn">Add Workout</button>
+          <button id="log-water-btn">Log Water</button>
+          <button id="log-sleep-btn">Log Sleep</button>
+          <button id="log-weight-btn">Log Weight</button>
+          <button id="export-csv">Export CSV</button>
+          <button id="reset-data" style="background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04);">Reset</button>
+        </div>
+        <small class="note">Tip: click cards below to open forms for adding data.</small>
+      </div>
+
+      <div class="card wide">
+        <h3>Daily Summary</h3>
+        <div class="stats">
+          <div class="stat"><small class="muted">Water</small><strong id="water-today">0 ml</strong><small class="muted">/ Goal <span id="water-goal-label">2000</span> ml</small></div>
+          <div class="stat"><small class="muted">Sleep</small><strong id="sleep-today">0 h</strong><small class="muted">/ Target 8 h</small></div>
+          <div class="stat"><small class="muted">Workouts</small><strong id="workouts-today">0</strong><small class="muted">sessions</small></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:12px;align-items:center;">
+          <div style="flex:1"><canvas id="trendChart" height="100"></canvas></div>
+          <div style="width:160px;text-align:center">
+            <label style="font-size:12px;color:var(--muted)">Daily water goal (ml)</label>
+            <input id="water-goal" type="number" value="2000" />
+            <small class="muted">Progress</small>
+            <div style="margin-top:8px;background:rgba(255,255,255,0.03);border-radius:8px;padding:8px"> <div id="water-bar" style="height:14px;border-radius:8px;background:linear-gradient(90deg,var(--accent),#60a5fa);width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Workouts</h3>
+        <div class="list" id="workouts-list"></div>
+        <div style="margin-top:8px"><button id="open-workout-form">+ New workout</button></div>
+      </div>
+
+      <div class="card">
+        <h3>Water Log</h3>
+        <div class="list" id="water-list"></div>
+        <div style="margin-top:8px"><button id="open-water-form">+ Add water</button></div>
+      </div>
+
+      <div class="card">
+        <h3>Sleep Log</h3>
+        <div class="list" id="sleep-list"></div>
+        <div style="margin-top:8px"><button id="open-sleep-form">+ Add sleep</button></div>
+      </div>
+
+      <div class="card wide">
+        <h3>Weight & Notes</h3>
+        <div class="row" style="gap:12px">
+          <div style="flex:1">
+            <label>Weight (kg)</label>
+            <input id="weight-input" type="number" step="0.1" />
+            <div style="margin-top:8px"><button id="save-weight">Save weight</button></div>
+            <div style="margin-top:12px" class="muted">Recent weights</div>
+            <div class="list" id="weights-list" style="margin-top:8px"></div>
+          </div>
+          <div style="flex:1">
+            <label>Notes</label>
+            <textarea id="notes" rows="6" placeholder="How did you feel today? Meals, mood, reminders..." ></textarea>
+            <div style="margin-top:8px"><button id="save-notes">Save notes</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card full">
+        <h3>Activity Log (All)</h3>
+        <div id="activity-log" style="max-height:220px;overflow:auto;padding-right:8px"></div>
+      </div>
+
+    </section>
+
+    <footer>Saved locally in your browser — data does not leave your device. Built for learning & prototypes.</footer>
+  </div>
+
+  <!-- Hidden inline forms -->
+  <div id="forms" style="display:none">
+    <form id="workout-form">
+      <label>Type</label><input name="type" required placeholder="e.g., Run, Yoga, Weights" />
+      <label>Duration minutes</label><input name="duration" type="number" min="1" />
+      <label>Notes</label><input name="note" />
+    </form>
+    <form id="water-form">
+      <label>Amount (ml)</label><input name="amount" type="number" min="10" value="250" />
+      <label>Notes</label><input name="note" />
+    </form>
+    <form id="sleep-form">
+      <label>Hours</label><input name="hours" type="number" min="0" step="0.25" value="7.5" />
+      <label>Notes</label><input name="note" />
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    // Simple localStorage-based health tracker
+    const STORAGE_KEY = 'healthTrackerData_v1';
+
+    function todayKey(date=new Date()){ // YYYY-MM-DD
+      const d = new Date(date);
+      return d.toISOString().slice(0,10);
+    }
+
+    let state = loadState();
+
+    function defaultState(){
+      return {waterGoal:2000, entries:[]};
+    }
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(!raw) return defaultState();
+        return JSON.parse(raw);
+      }catch(e){console.error(e);return defaultState();}
+    }
+
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // UI helpers
+    const workoutsList = document.getElementById('workouts-list');
+    const waterList = document.getElementById('water-list');
+    const sleepList = document.getElementById('sleep-list');
+    const activityLog = document.getElementById('activity-log');
+    const weightsList = document.getElementById('weights-list');
+
+    const waterTodayEl = document.getElementById('water-today');
+    const sleepTodayEl = document.getElementById('sleep-today');
+    const workoutsTodayEl = document.getElementById('workouts-today');
+    const waterBar = document.getElementById('water-bar');
+    const waterGoalInput = document.getElementById('water-goal');
+    const waterGoalLabel = document.getElementById('water-goal-label');
+
+    // Chart
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    let trendChart = new Chart(ctx, {type:'line',data:{labels:[],datasets:[{label:'Water (ml)',data:[]},{label:'Sleep (h)',data:[]}],},options:{plugins:{legend:{labels:{color:'#cfe8f2'}}},scales:{x:{ticks:{color:'#9aa4b2'}},y:{ticks:{color:'#9aa4b2'}}}}});
+
+    function render(){
+      document.getElementById('water-goal').value = state.waterGoal ?? 2000;
+      document.getElementById('water-goal-label').textContent = state.waterGoal ?? 2000;
+
+      const today = todayKey();
+      const todays = state.entries.filter(e=>e.date===today);
+      const waterToday = todays.filter(e=>e.type==='water').reduce((s,i)=>s+i.amount,0);
+      const sleepToday = todays.filter(e=>e.type==='sleep').reduce((s,i)=>s+i.hours,0);
+      const workoutsToday = todays.filter(e=>e.type==='workout').length;
+
+      waterTodayEl.textContent = waterToday + ' ml';
+      sleepTodayEl.textContent = sleepToday + ' h';
+      workoutsTodayEl.textContent = workoutsToday;
+
+      const goal = state.waterGoal || 2000;
+      const pct = Math.min(100, Math.round(waterToday/goal*100));
+      waterBar.style.width = pct + '%';
+
+      // lists
+      workoutsList.innerHTML = '';
+      waterList.innerHTML = '';
+      sleepList.innerHTML = '';
+      activityLog.innerHTML = '';
+      weightsList.innerHTML = '';
+
+      const recent = [...state.entries].sort((a,b)=>b.ts-a.ts);
+      recent.forEach(e=>{
+        const el = document.createElement('div'); el.className='entry';
+        el.innerHTML = `<div style=\"display:flex;justify-content:space-between;align-items:center\"><div><strong>${e.type.toUpperCase()}</strong> <span class=\"muted\">${e.date} ${e.time||''}</span><div class=\"muted\">${e.label||''}</div></div><div><button data-id=\"${e.id}\">Delete</button></div></div>`;
+        activityLog.appendChild(el);
+        // append to specific lists
+        if(e.type==='workout') workoutsList.appendChild(el.cloneNode(true));
+        if(e.type==='water') waterList.appendChild(el.cloneNode(true));
+        if(e.type==='sleep') sleepList.appendChild(el.cloneNode(true));
+        if(e.type==='weight') weightsList.appendChild(el.cloneNode(true));
+      });
+
+      // recent weights
+      const weights = state.entries.filter(e=>e.type==='weight').sort((a,b)=>b.ts-a.ts).slice(0,8);
+      weightsList.innerHTML = weights.map(w=>`<div class="entry">${w.date} — <strong>${w.kg} kg</strong> <div class="muted">${w.note||''}</div></div>`).join('');
+
+      // trend chart: last 12 days
+      const labels = [];
+      const waterData = [];
+      const sleepData = [];
+      for(let i=11;i>=0;i--){
+        const d = new Date(); d.setDate(d.getDate()-i);
+        const k = todayKey(d); labels.push(k.slice(5));
+        const arr = state.entries.filter(e=>e.date===k);
+        waterData.push(arr.filter(x=>x.type==='water').reduce((s,i)=>s+i.amount,0));
+        sleepData.push(arr.filter(x=>x.type==='sleep').reduce((s,i)=>s+i.hours,0));
+      }
+      trendChart.data.labels = labels; trendChart.data.datasets[0].data = waterData; trendChart.data.datasets[1].data = sleepData; trendChart.update();
+
+      saveState();
+    }
+
+    function id(){return Math.random().toString(36).slice(2,9)}
+
+    // Add entries
+    function addWorkout(obj){
+      const now = new Date();
+      state.entries.push({id:id(),type:'workout',ts:Date.now(),date:todayKey(),time:now.toTimeString().slice(0,5),label:`${obj.type} — ${obj.duration||''} min`,meta:obj});
+      render();
+    }
+    function addWater(amount, note){
+      const now = new Date(); state.entries.push({id:id(),type:'water',ts:Date.now(),date:todayKey(),time:now.toTimeString().slice(0,5),amount:Number(amount),label:(note||'')}); render();
+    }
+    function addSleep(hours,note){ const now=new Date(); state.entries.push({id:id(),type:'sleep',ts:Date.now(),date:todayKey(),time:now.toTimeString().slice(0,5),hours:Number(hours),label:(note||'')}); render(); }
+    function saveWeight(kg,note){ const now=new Date(); state.entries.push({id:id(),type:'weight',ts:Date.now(),date:todayKey(),time:now.toTimeString().slice(0,5),kg:Number(kg),note:note||''}); render(); }
+
+    // Basic UI wiring
+    document.getElementById('open-workout-form').addEventListener('click',()=>{
+      const type = prompt('Workout type (e.g. Run, Yoga):'); if(!type) return; const duration = prompt('Duration (minutes):'); addWorkout({type,duration});
+    });
+    document.getElementById('open-water-form').addEventListener('click',()=>{
+      const amt = prompt('Amount in ml (e.g. 250):',250); if(!amt) return; const note = prompt('Optional note:')||''; addWater(amt,note);
+    });
+    document.getElementById('open-sleep-form').addEventListener('click',()=>{
+      const hrs = prompt('Hours slept (e.g. 7.5):',7.5); if(!hrs) return; const note = prompt('Optional note:')||''; addSleep(hrs,note);
+    });
+
+    document.getElementById('save-weight').addEventListener('click',()=>{
+      const v = document.getElementById('weight-input').value; if(!v) return alert('Enter weight'); saveWeight(v, 'manual'); document.getElementById('weight-input').value = '';
+    });
+    document.getElementById('save-notes').addEventListener('click',()=>{
+      const notes = document.getElementById('notes').value; if(!notes) return alert('Write something'); state.entries.push({id:id(),type:'note',ts:Date.now(),date:todayKey(),label:notes}); document.getElementById('notes').value=''; render();
+    });
+
+    // quick buttons
+    document.getElementById('add-workout-btn').addEventListener('click',()=>document.getElementById('open-workout-form').click());
+    document.getElementById('log-water-btn').addEventListener('click',()=>document.getElementById('open-water-form').click());
+    document.getElementById('log-sleep-btn').addEventListener('click',()=>document.getElementById('open-sleep-form').click());
+    document.getElementById('log-weight-btn').addEventListener('click',()=>document.getElementById('weight-input').focus());
+
+    // export / reset
+    document.getElementById('export-csv').addEventListener('click',()=>{
+      const rows = [['id','type','date','time','label','value']];
+      state.entries.forEach(e=>{
+        const val = e.type==='water'?e.amount:(e.type==='sleep'?e.hours:(e.type==='weight'?e.kg:''))
+        rows.push([e.id,e.type,e.date,e.time||'',(e.label||''),val||'']);
+      });
+      const csv = rows.map(r=>r.map(c=>'"'+String(c||'').replace(/"/g,'""')+'"').join(',')).join('\n');
+      const blob = new Blob([csv],{type:'text/csv'}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='health-tracker-export.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+    document.getElementById('reset-data').addEventListener('click',()=>{ if(!confirm('Clear all local data?')) return; state = defaultState(); saveState(); render(); });
+
+    // delete item from logs
+    activityLog.addEventListener('click',(ev)=>{
+      const btn = ev.target.closest('button'); if(!btn) return; const idd = btn.dataset.id; if(!idd) return; state.entries = state.entries.filter(x=>x.id!==idd); render();
+    });
+
+    // water goal change
+    waterGoalInput.addEventListener('change',()=>{ state.waterGoal = Number(waterGoalInput.value)||2000; document.getElementById('water-goal-label').textContent = state.waterGoal; saveState(); render(); });
+
+    // load once
+    render();
+
+    // small demo data if empty
+    if(state.entries.length===0){
+      addWater(250,'Morning'); addWater(500,'Afternoon'); addSleep(7.5,'Good sleep'); addWorkout({type:'Run',duration:30}); saveWeight(78.2,'Weighed');
+    }
+  </script>
+</body>
+</html>
